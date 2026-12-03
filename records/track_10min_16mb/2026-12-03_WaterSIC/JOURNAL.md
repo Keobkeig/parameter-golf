@@ -429,3 +429,63 @@ Running the cleaned-up method at GPTQ int6's size (13,035,144 B; GPTQ 1.5222) an
 3. Removing the per-column LMMSE shrink is the last big step.
 4. Tried and dropped: per-row RMS normalization, sequential drift correction, Fisher exponents ≠ 1,
    GPTQ-style row scaling, flat columns, damping changes.
+
+### 22. First 8xH100 run (RunPod community, approved cap $12.55)
+- Committed the method as `516152a` on branch `watersic-fisher` (ponytail pass first:
+  `_calibration_tokens` helper shared by the H and Fisher collectors).
+- Job: the April PR #549 recipe unchanged (11L, TTT on, stride 64, seed 1337) with
+  `WATERSIC_ENABLED=1` and the default 15,950,000-byte budget. Script uploaded with scp (md5
+  `60279a1f…` = the committed file); nothing pushed to GitHub.
+- Orchestration: retry community 8xH100 deploy every 60 s for ≤ 30 min; refuse any pod above
+  $22/hr; 35-minute kill switch from creation; terminate right after the run.
+- Attempt 1 at 15:56: `SUPPLY_CONSTRAINT` again. Retrying.
+- All 30 attempts (15:56-16:26) returned `SUPPLY_CONSTRAINT`. **No pod, nothing spent**; balance
+  still $24.58, no pods running.
+- Every community request this session has failed (1xH100, 1xA100, 8xH100) while secure cloud
+  deployed on the first try, which suggests an account- or API-level limit on community pods
+  rather than a real shortage. The request's minimums (32 vCPU, 128GB RAM, 100GB disk) may also
+  have narrowed the pool.
+- Retry approved without the CPU/RAM minimums and with a 50GB disk; same $12.55 cap.
+- Community retry stopped after 5 more failed attempts (no pod). User approved running: switched to
+  the offered fallback, secure 8xH100 at $35.12/hr with the 35-minute cap (≤ $20.49).
+- 16:37: user explicitly approved secure 8xH100 (≤ $20.49). First secure attempt also returned
+  SUPPLY_CONSTRAINT; retrying every 60 s for ≤ 30 min.
+- 16:38: **secure 8xH100 pod created** ($35.12/hr), one minute after approval. SSH came up at 16:45
+  (~7 min image load); job started 16:45. Kill switch 17:13.
+- The dataset download (81 files, one at a time) took ~7 min of 8xH100 time (≈ $4). For future runs
+  the job now fetches the same files 16 at a time and only 64 train shards (training reads ~56).
+  Tested on the PC: 882MB in 10 s.
+- The user kept the 17:13 cap rather than extending to ~$24.58, so the TTT eval (~7 min) will
+  probably be cut off; the sliding-window score should finish first.
+- Training started ~16:52 (on-pod md5 `60279a1f…` = commit 516152a).
+
+### 22 (results). 8xH100 run: training fine, WaterSIC artifact decoded to NaN
+Secure 8xH100, 16:38-17:13 (kill switch), cost **$19.18** (balance $24.58 → $5.40).
+
+| Stage | Result |
+|---|---|
+| Training | 6,937 steps, 84.3 ms/step, stopped at 585.1 s |
+| Calibration (inside the budget) | 1.0 s; train + calibration 586.1 s |
+| Post-EMA (before quantization) | **1.1377** (April: 1.1371) |
+| WaterSIC rate control | 4 passes, 65.5 s, c = 1.848e-2, 4.26 bits/weight |
+| Artifact | **15,942,291 bytes** (code 99,055) |
+| Roundtrip / sliding / TTT | **NaN** (TTT cut off by the kill switch anyway) |
+
+- **Cause:** row scales are stored as 1/√(Fisher weight) in fp16. Full-scale Fisher weights span far
+  more decades than on the PC checkpoint (layer-0 mlp.proj mean 0.0036 vs a 0.17 minimum on the
+  PC), so near-dead rows got 1/√s > 65,504 = **inf** in fp16. Those rows also round to all-zero
+  codes, and 0 × inf = NaN.
+- Reproduced in `test_watersic.py` (rows with Fisher 1e-14 decode non-finite). Fixed:
+  - Fisher weights floored at 1e-6 of the geomean (1/√ ≤ 1000)
+  - the quantizer raises on any non-finite fp16 step or row scale
+  - `main` raises right after dequantization if any weight is non-finite (fail fast; this run spent
+    ~8 min evaluating a NaN model)
+- Orchestrator now copies `final_model.pt` back as soon as it's written, so a quantization failure
+  can be redone on the PC instead of retraining. This run's checkpoint was lost when the pod was
+  terminated.
+- Verifying the fix doesn't change PC results: rerunning the GPTQ-int6-size comparison (was 1.5211).
+- PC regression with the fix: **1.5211** at 13,002,184 B, identical BPB to before (bytes differ
+  slightly because the code itself grew). The fix only matters for the extreme full-scale Fisher
+  weights.
+- Ponytail: dropped the quantizer-level finiteness check; the post-dequantization check in `main`
+  covers it and the int6 path too.

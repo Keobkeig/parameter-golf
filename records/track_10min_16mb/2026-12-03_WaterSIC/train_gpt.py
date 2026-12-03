@@ -1502,7 +1502,9 @@ def watersic_quantize_state_dict(state_dict: dict[str, Tensor], hessians: dict[s
         log("watersic:fisher " + " ".join(f"{k.removeprefix('blocks.').removesuffix('.weight')}={float(v.mean()):.2g}"
                                           for k, v in sorted(sensitivity.items(), key=lambda kv: int(kv[0].split(".")[1]))))
     mats = {k: v for k, v in state_dict.items() if _hessian_key(k) in hessians}
-    row_scale = {k: torch.ones(v.size(0)) if sensitivity is None else sensitivity[k].sqrt() for k, v in mats.items()}
+    # Floor at 1e-6 of the geomean: 1/sqrt then stays <= 1000, inside fp16 (near-dead rows otherwise decode to inf).
+    row_scale = {k: torch.ones(v.size(0)) if sensitivity is None else sensitivity[k].clamp_min(1e-6).sqrt()
+                 for k, v in mats.items()}
     result, meta = mixed_quantize_int6({k: v for k, v in state_dict.items() if k not in mats}, {"mlp", "attn"})
     fixed_bytes = len(_lzma_blob(result, meta))
     prepared = {k: _watersic_prepare(v.to(device) * row_scale[k].to(device)[:, None],
@@ -1990,6 +1992,9 @@ def main() -> None:
     with open(f"final_model.{tag}.ptz", "rb") as f:
         quant_state = torch.load(io.BytesIO(lzma.decompress(f.read())), map_location="cpu")
     deq_unbanked = dequantize_mixed_int6(quant_state["w"], quant_state["m"], unbanked_sd)
+    bad = [k for k, v in deq_unbanked.items() if not torch.isfinite(v).all()]
+    if bad:
+        raise RuntimeError(f"non-finite dequantized weights in {bad[:5]}")
     # Re-bank the dequantized tensors
     deq_state = _rebank_state_dict(deq_unbanked, args.num_layers, sd_cpu)
     eval_model = GPT(

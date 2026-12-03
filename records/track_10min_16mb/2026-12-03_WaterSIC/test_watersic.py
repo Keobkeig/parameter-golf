@@ -39,4 +39,10 @@ deq = dequantize_mixed_int6(q, meta, sd)
 rel = max(float((deq[k] - sd[k]).norm() / sd[k].norm()) for k in sd)
 print("fisher rows: size", len(_lzma_blob(q, meta)), "max relative weight error", round(rel, 3))
 assert len(_lzma_blob(q, meta)) <= budget and rel < 0.5
+# Full-scale Fisher weights span many decades; a near-dead row must not decode to inf/NaN.
+sens = {k: torch.ones(256) for k in sd}
+sens["blocks.0.mlp.fc.weight"][:8] = 1e-14
+q, meta = watersic_quantize_state_dict(sd, hess, budget, 0.01, torch.device("cpu"), sensitivity=sens)
+deq = dequantize_mixed_int6(q, meta, sd)
+assert all(torch.isfinite(v).all() for v in deq.values()), "non-finite weights after roundtrip"
 print("PASS")
