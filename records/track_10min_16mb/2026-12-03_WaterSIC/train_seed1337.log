@@ -1,0 +1,92 @@
+downloaded 67 files
+8a46c9b41a2540e0b28ab7f6a8e3be10  train_gpt.py
+W1204 16:17:32.688000 1290 torch/distributed/run.py:803] 
+W1204 16:17:32.688000 1290 torch/distributed/run.py:803] *****************************************
+W1204 16:17:32.688000 1290 torch/distributed/run.py:803] Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed. 
+W1204 16:17:32.688000 1290 torch/distributed/run.py:803] *****************************************
+logs/aae6ca38-8aee-4786-aa4d-e9f266c8fe9f.txt
+val_bpb:enabled tokenizer_kind=sentencepiece tokenizer_path=/workspace/pg/data/tokenizers/fineweb_1024_bpe.model
+train_loader:dataset:fineweb10B_sp1024 train_shards:64
+val_loader:shards pattern=/workspace/pg/data/datasets/fineweb10B_sp1024/fineweb_val_*.bin tokens:62021632
+model_params:26928220
+mtp_num_heads:0 mtp_loss_weight:0.2 mtp_params:0
+XSA:last_4 active_layers:[7, 8, 9, 10]
+world_size:8 grad_accum_steps:1
+sdp_backends:cudnn=False flash=True mem_efficient=False math=False
+attention_mode:gqa num_heads:8 num_kv_heads:4
+tie_embeddings:True embed_lr:0.035 head_lr:0.0 matrix_lr:0.025 scalar_lr:0.025
+train_batch_tokens:786432 train_seq_len:2048 iterations:9000 warmup_steps:20 max_wallclock_seconds:600.000
+seed:1337
+warmup_step:1/20
+warmup_step:2/20
+warmup_step:3/20
+warmup_step:4/20
+warmup_step:5/20
+warmup_step:6/20
+warmup_step:7/20
+warmup_step:8/20
+warmup_step:9/20
+warmup_step:10/20
+warmup_step:11/20
+warmup_step:12/20
+warmup_step:13/20
+warmup_step:14/20
+warmup_step:15/20
+warmup_step:16/20
+warmup_step:17/20
+warmup_step:18/20
+warmup_step:19/20
+warmup_step:20/20
+step:0/9000 val_loss:6.9304 val_bpb:4.1046 train_time:0ms step_avg:0.02ms
+step:1/9000 train_loss:6.9322 train_time:133ms step_avg:133.30ms
+step:2/9000 train_loss:8.6545 train_time:160ms step_avg:80.16ms
+step:3/9000 train_loss:7.6926 train_time:241ms step_avg:80.41ms
+step:4/9000 train_loss:7.2518 train_time:322ms step_avg:80.58ms
+step:5/9000 train_loss:7.1705 train_time:403ms step_avg:80.66ms
+step:6/9000 train_loss:7.1157 train_time:484ms step_avg:80.67ms
+step:7/9000 train_loss:7.0265 train_time:565ms step_avg:80.75ms
+step:8/9000 train_loss:6.9593 train_time:651ms step_avg:81.38ms
+step:9/9000 train_loss:6.5740 train_time:734ms step_avg:81.52ms
+step:10/9000 train_loss:6.2000 train_time:817ms step_avg:81.70ms
+step:500/9000 train_loss:2.3936 train_time:41662ms step_avg:83.32ms
+step:1000/9000 train_loss:2.2650 train_time:83665ms step_avg:83.66ms
+step:1500/9000 train_loss:2.2108 train_time:125744ms step_avg:83.83ms
+step:2000/9000 train_loss:2.0541 train_time:167842ms step_avg:83.92ms
+step:2500/9000 train_loss:2.1573 train_time:209910ms step_avg:83.96ms
+step:3000/9000 train_loss:2.1515 train_time:251953ms step_avg:83.98ms
+step:3500/9000 train_loss:2.1699 train_time:294021ms step_avg:84.01ms
+step:4000/9000 train_loss:1.9587 train_time:336029ms step_avg:84.01ms
+step:4000/9000 val_loss:2.0516 val_bpb:1.2151 train_time:336080ms step_avg:84.02ms
+step:4500/9000 train_loss:2.1125 train_time:378033ms step_avg:84.01ms
+step:5000/9000 train_loss:2.0942 train_time:420030ms step_avg:84.01ms
+step:5500/9000 train_loss:2.0046 train_time:462007ms step_avg:84.00ms
+step:6000/9000 train_loss:1.9306 train_time:503992ms step_avg:84.00ms
+swa:start step:6300
+late_qat:enabled step:6437 scale:0.1498
+step:6500/9000 train_loss:2.0707 train_time:546279ms step_avg:84.04ms
+step:6955/9000 val_loss:1.9229 val_bpb:1.1389 train_time:585093ms step_avg:84.13ms
+stopping_early: wallclock_cap train_time:585093ms step:6955/9000
+peak memory allocated: 21481 MiB reserved: 22030 MiB
+ema:applying EMA weights
+watersic:calibration_time:1.0s train_plus_calibration:586.1s
+DIAGNOSTIC post_ema val_loss:1.9212 val_bpb:1.1378 eval_time:2024ms
+Serialized model: 106027446 bytes
+Code size: 99370 bytes
+watersic:fisher 0.mlp.proj=0.0035 0.mlp.fc=0.71 0.attn.proj=0.11 0.attn.c_v=0.72 0.attn.c_k=0.21 0.attn.c_q=0.099 1.mlp.proj=0.018 1.mlp.fc=1 1.attn.proj=0.13 1.attn.c_v=1 1.attn.c_k=0.58 1.attn.c_q=0.36 2.mlp.proj=0.027 2.mlp.fc=1.4 2.attn.proj=0.25 2.attn.c_v=1.5 2.attn.c_k=1 2.attn.c_q=0.84 3.mlp.proj=0.047 3.mlp.fc=1.7 3.attn.proj=0.37 3.attn.c_v=3.3 3.attn.c_k=2.1 3.attn.c_q=1.3 4.mlp.proj=0.057 4.mlp.fc=1.9 4.attn.proj=0.59 4.attn.c_v=9.4 4.attn.c_k=5.9 4.attn.c_q=1.8 5.mlp.proj=0.063 5.mlp.fc=2 5.attn.proj=0.6 5.attn.c_v=6.3 5.attn.c_k=3.4 5.attn.c_q=1.6 6.mlp.proj=0.093 6.mlp.fc=2.8 6.attn.proj=0.72 6.attn.c_v=5.9 6.attn.c_k=3.3 6.attn.c_q=1.8 7.mlp.proj=0.17 7.mlp.fc=4.4 7.attn.proj=1.2 7.attn.c_v=9.2 7.attn.c_k=3.7 7.attn.c_q=2 8.mlp.proj=0.3 8.mlp.fc=5.4 8.attn.proj=1.3 8.attn.c_v=6.3 8.attn.c_k=4.1 8.attn.c_q=1.5 9.mlp.proj=0.73 9.mlp.fc=7.9 9.attn.proj=1.2 9.attn.c_v=3.3 9.attn.c_k=7.9 9.attn.c_q=2.7 10.mlp.proj=1.9 10.mlp.fc=12 10.attn.proj=2.5 10.attn.c_v=4.2 10.attn.c_k=8 10.attn.c_q=3.8
+watersic:c:1.5256e-02 code_entropy_bits_per_weight:4.526 lzma_bytes:16664608 budget:15850630
+watersic:c:1.8073e-02 code_entropy_bits_per_weight:4.283 lzma_bytes:15905620 budget:15850630
+watersic:c:1.8335e-02 code_entropy_bits_per_weight:4.262 lzma_bytes:15828512 budget:15850630
+watersic:quant_time:80.0s
+Serialized model watersic+lzma: 15828512 bytes
+Total submission size watersic+lzma: 15927882 bytes
+final_watersic_roundtrip val_loss:1.9274 val_bpb:1.1415 eval_time:18981ms
+final_watersic_roundtrip_exact val_loss:1.92737076 val_bpb:1.14149753
+final_watersic_sliding_window val_loss:1.8878 val_bpb:1.1180 stride:64 eval_time:95542ms
+final_watersic_sliding_window_exact val_loss:1.88775938 val_bpb:1.11804040
+final_int8_zlib_roundtrip_exact val_loss:1.88775938 val_bpb:1.11804040
+ttt_sliding:start chunks=1893 chunk_tokens=32768 total_windows=969088 stride=64 ttt_lr=0.002 ttt_epochs=3 freeze_blocks=0
+ttt_sliding:params unfrozen=26928220 frozen=0
+ttt_sliding:done val_loss=1.887711 val_bpb=1.118012 elapsed=421.5s
+legal_ttt val_loss:1.8877 val_bpb:1.1180 eval_time:422054ms
+legal_ttt_exact val_loss:1.88771106 val_bpb:1.11801178
+RUN_DONE

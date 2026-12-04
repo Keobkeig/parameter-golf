@@ -489,3 +489,49 @@ Secure 8xH100, 16:38-17:13 (kill switch), cost **$19.18** (balance $24.58 → $5
   weights.
 - Ponytail: dropped the quantizer-level finiteness check; the post-dequantization check in `main`
   covers it and the int6 path too.
+
+### 23. 8xH100 rerun with the NaN fix
+- User topped up to $29.08 and approved secure 8xH100 (≤ $20.49, 35-minute kill switch).
+- Script = commit `674b3c3` (md5 `8a46c9b4…`); parallel download of 64 shards; checkpoint copied
+  back as soon as it's written; same April recipe with `WATERSIC_ENABLED=1`, TTT on.
+- 17:36-18:06: all 30 secure 8xH100 deploy attempts returned SUPPLY_CONSTRAINT. No pod, nothing
+  spent (balance $29.08).
+- User chose a patient retry: every 2 min for up to 3 h (90 attempts), same run and cap (≤ $20.49).
+- 18:50: pod created on the first patient-retry attempt; download took seconds (67 files, parallel).
+- **Degraded node:** training ran at **339.6 ms/step** vs 84.3 ms on the 16:38 pod. Same code path
+  (FA3 present, torch 2.9.1, 208 CPUs, full NV18 NVLink). Every GPU reported throttle reasons
+  `0x8C` (HW slowdown + power brake) at ~240 W of a 700 W limit. It would have reached ~1,700 of
+  ~6,900 steps, so no comparable score.
+- User chose to terminate at 19:04. Cost **$6.50** (balance $29.08 → $22.58).
+- Guards added: the job aborts before training if any GPU reports HW slowdown or power brake
+  (0x88 bits); the orchestrator aborts if step_avg > 150 ms at step 500. Both tested on the
+  logged values.
+- Confirmed against the README: "8xH100s (specifically the SXM variant)" with template y5cejece4j.
+  Our request (NVIDIA H100 80GB HBM3 = SXM5, 8 GPUs, that template) already matches; both pods
+  reported H100 80GB HBM3, 700 W limit, NV18 NVLink. The slow pod was a hardware fault.
+- Patient retry restarted (every 2 min, ≤ 3 h, ≤ $20.49) with the degraded-node guards.
+
+### 24. 8xH100 SXM run with Fisher-WaterSIC: **1.1180 BPB**
+Secure pod 11:13:18; job started 11:16; healthy node (84.1 ms/step, guards passed); kill switch
+11:48:18 after TTT finished. Cost **$21.29**, ~$0.80 over the $20.49 cap (the switch fired at
+exactly 35 min, so most likely per-minute rounding or disk charges). Balance $22.58 → $1.29.
+
+| | April (int6, PR #549 copy) | **Fisher-WaterSIC (674b3c3)** |
+|---|---|---|
+| Steps in 600 s | 7,158 | 6,955 |
+| Post-EMA (before quantization) | 1.1371 | 1.1378 |
+| Artifact (code + weights) | 15,879,074 B | **15,927,882 B** |
+| Roundtrip | 1.1451 (+0.0080) | **1.1415 (+0.0037)** |
+| **Sliding window, stride 64** | 1.1217 | **1.1180** |
+| Legal score-first TTT | 1.1195 | **1.1180** |
+
+- Quantization loss is 54% lower than April's int6; the final score is 0.0037 better.
+- Calibration inside the budget: 1.0 s (train + calibration 586.1 s). Rate control: 3 passes,
+  80.0 s, c = 1.834e-2, 4.26 bits/weight.
+- TTT added nothing on top of WaterSIC (1.1180 → 1.1180), matching issue #140's note that TTT is
+  neutral on well-quantized stacks.
+- Context: the official SOTA in issue #140 was 1.1147 (#1019). A record claim also needs multiple
+  seeds; this is one seed (1337).
+- Files: `train_seed1337.log` (run log without per-chunk TTT lines). The trained checkpoint was
+  copied back (`~/pg_checkpoints/watersic_seed1337_20261204.pt`, 106MB, not in git); the `.ptz`
+  artifact was lost when the pod was terminated.
