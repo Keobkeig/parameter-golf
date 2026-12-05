@@ -535,3 +535,41 @@ exactly 35 min, so most likely per-minute rounding or disk charges). Balance $22
 - Files: `train_seed1337.log` (run log without per-chunk TTT lines). The trained checkpoint was
   copied back (`~/pg_checkpoints/watersic_seed1337_20261204.pt`, 106MB, not in git); the `.ptz`
   artifact was lost when the pod was terminated.
+
+## 2026-12-04
+
+### 25. Drop-in test against a real leaderboard GPTQ (PC, free)
+Question: does Fisher-WaterSIC beat the GPTQ that top entries actually ship, not just my own GPTQ?
+Target: upstream record `2026-03-29_Loader_FullGPTQ_XSA11_BigramHash2816` (1.1122 3-seed mean, Full
+Hessian GPTQ int6 + lzma, no QAT, no TTT; same PR #549 model as ours).
+- Trained it on the RTX 5070 with **its own script**, patched only to fall back to SDPA when FA3 is
+  missing. Its README settings (BIGRAM 2816×112, XSA on all 11 layers, USE_GPTQ=1,
+  GPTQ_RESERVE_MS=14000) plus the PC settings used for every PC run (TRAIN_BATCH_TOKENS=131072,
+  WARMDOWN_ITERS=600, 600 s). 794 steps; its own GPTQ export (64 calibration batches, 5.6 s).
+- Then loaded its `final_model.pt` into our script (`LOAD_MODEL`, strict load) and ran
+  Fisher-WaterSIC with the byte budget set so our weight blob is no larger than theirs.
+- Both scripts score with identical `eval_val`, tokenizer LUTs and validation loading (diffed); the
+  model forward differs only in optional features that are off.
+
+| | Weight blob | Roundtrip BPB | Quantization loss |
+|---|---|---|---|
+| Full precision (post-EMA) | | 1.5202 | |
+| Upstream Full GPTQ int6 | 10,247,640 B | 1.5329 | 0.0127 |
+| **Fisher-WaterSIC** | **10,245,692 B** | **1.5257** | **0.0055** |
+
+- **57% less quantization loss than the shipped GPTQ, 0.0072 BPB better, with fewer weight bytes.**
+  WaterSIC: calibration 3.3 s, rate control 3 passes / 83.4 s, c = 1.093e-2, 2.70 bits/weight.
+- Whole artifact: 10,344,358 B (theirs) vs 10,345,062 B (ours); our script is 2,652 B longer
+  (99,370 vs 96,718), so at an equal *total* we would give up ~700 B of weights.
+- Caveats: 794 steps on one GPU, one seed. Their GPTQ loses 0.0127 here but only 0.0036 on 8×H100
+  (their seed-1337 log: post-EMA 1.1317 → roundtrip 1.1353), so the absolute gap will shrink.
+- **Open question:** our 8×H100 WaterSIC loss was 0.0037 (§24), about the same as their GPTQ's 0.0036
+  at full scale. Different checkpoints (their loader/XSA-11/BigramHash 2816 vs our April stack), so
+  not a head-to-head, but it means the PC advantage may not survive at full scale. The real test is
+  their 8×H100 checkpoint quantized both ways (one paid run, ~$21). The relative cut (57%) is close to the 54% cut
+  versus April's int6 on 8×H100, but that run did not include this GPTQ, so it is untested at scale.
+- Hiccup: with EVAL_STRIDE=2048 (= seq len) their script skips the normal sliding eval and runs an
+  extra stride-64 pass (>1 h on one 5070). Killed it after the roundtrip line; the "FAILED" in its
+  log is that kill. Roundtrip is the metric for all PC comparisons.
+- Repro: `pc_up1019.sh` flow (train with their script, then
+  `LOAD_MODEL=.../final_model.pt WATERSIC_ENABLED=1 WATERSIC_TARGET_BYTES=<their blob + our code>`).
